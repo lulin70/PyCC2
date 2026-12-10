@@ -2,6 +2,24 @@
 
 All notable changes to PyCC2 will be documented in this file.
 
+## Unreleased (2026-12-10) — 依赖审计：filelock 4.2.4 → 4.3.3
+
+**目标**: 修复 CI `Dependency vulnerability audit` 红灯（连续 2 天失败）。
+
+### Fixed
+- **CI 依赖漏洞审计**: run 47730576466 / 47895898453 的 lint 阶段 `pip-audit -r requirements-dev.lock --strict --desc` 失败，
+  根因是 `requirements-dev.lock` 仍钉住 `filelock==4.2.4`。审计报告抽出 **26 个唯一漏洞 ID**（CVE-2026-144385/144386/144393 等），
+  修复版本为 4.2.12 / 4.3.0，均要求 `filelock>=4.3.3`。`requirements-dev.lock` 升至 `filelock==4.3.3`，
+  `pyproject.toml` dev 约束由 `>=4.2.1` 升至 `>=4.3.3`（防止重新解析时回落）。
+- filelock 为 virtualenv/tox 传递依赖，`src/`、`tests/` 无直接 import，运行期行为零改动。
+
+### Verification
+- 本地定点复验：`pip-audit -r <filelock==4.3.3> --strict` → **No known vulnerabilities found**（exit 0）。
+- 门禁同口径：`ruff check .` 全通过；`ruff format --check .` 756 files already formatted；
+  `MYPYPATH=src mypy -p pycc2` exit 0；`scripts/check_doc_consistency.sh` SUCCESS（VERSION=0.9.3）。
+- 注：本地全量 `pip-audit -r requirements-dev.lock` 因本机到 pypi.org 读超时（166 包解析）与 `carrymem` git 依赖克隆失败未能完成，
+  全量结论以远端 CI 为准（CI 网络可解析，且原失败日志中仅 filelock 一个包命中有洞）。
+
 ## v0.9.3 (2026-11-14) — HUD 状态真实化 + 暂停链修复 + 技术债清零
 
 **发布范围**: 2026-11-12 至 2026-11-14 四轮工作（详见下方 Unreleased 分节与本段）。
